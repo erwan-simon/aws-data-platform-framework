@@ -17,7 +17,8 @@ variable "tasks_configuration" {
     })), {}),
     additional_parameters : optional(map(string), {}),
     additional_rebuild_trigger : optional(any, {}),
-    additional_permissions : optional(string, null)
+    additional_permissions : optional(string, null),
+    additional_table_permissions : optional(map(list(string)), {})
   }))
   description = "Maps of all the configurations of the tasks of the pipeline"
 }

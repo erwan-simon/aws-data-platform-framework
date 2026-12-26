@@ -52,13 +52,30 @@ Each entry is a Terraform object with the following fields:
 | `path`                         | yes      | Relative path to the task folder.                                                                                                                                                                                 |
 | `infra_type`                   | yes      | `"ECS"` (Fargate) or `"EMRServerless"`. The latter requires the domain to have `skip_emr_serverless_sandbox_creation = false`.                                                                                    |
 | `infra_config`                 | yes      | Map of strings. ECS: `{ cpu = "512", memory = "1024" }`. EMR: leave empty (`{}`); sizing is per-job, set in the orchestration template if needed.                                                                 |
-| `input_tables`                 | no       | List of `"db.table"` strings. Lake Formation `SELECT` is granted on each. The database name is stage-prefixed before the LF grant; if a referenced database doesn't exist, `terraform apply` fails with `InvalidInputException: Database not found` — see [troubleshooting](troubleshooting/lakeformation-database-not-found.md).                                                                                                                                                                                                                       |
-| `output_tables`                | no       | Map of `"db.table"` → `{ ingestion_mode, upsert_keys, partition_keys }`. Lake Formation `ALL` is granted; `ingestion_mode` is one of `overwrite`, `append`, `upsert`.                                              |
+| `input_tables`                 | no       | List of `"db.table"` strings. Lake Formation `SELECT` and `DESCRIBE` are granted on all the tables of each referenced database. The database name is stage-prefixed before the LF grant; if a referenced database doesn't exist, `terraform apply` fails with `InvalidInputException: Database not found` — see [troubleshooting](troubleshooting/lakeformation-database-not-found.md).                                                                                                                                                                                                                       |
+| `output_tables`                | no       | Map of `"db.table"` → `{ ingestion_mode, upsert_keys, partition_keys }`. No Lake Formation permission is granted on them: the task owns the tables it creates. To write to tables created by another task or pipeline, use `additional_table_permissions`. `ingestion_mode` is one of `overwrite`, `append`, `upsert`.                                              |
 | `additional_parameters`        | no       | Map of strings injected as `TASK_ADDITIONAL_PARAMETERS_*` env vars. Use `key.$ = "$.foo"` to reference values from the trigger payload (Step Functions intrinsic).                                                |
 | `additional_rebuild_trigger`   | no       | Arbitrary map. Any change here forces an image rebuild on the next `terraform apply`. Useful when the image depends on something Terraform can't see (e.g., a private library version pulled at build time).     |
 | `additional_permissions`       | no       | JSON IAM policy attached to the task role on top of the framework defaults. Pass via `data.aws_iam_policy_document.<x>.json`.                                                                                     |
+| `additional_table_permissions` | no       | Map of `"db"` → list of Lake Formation permissions granted to the task on all the tables of the database, merged with the ones of `input_tables`. The database name is stage-prefixed. See [below](#sharing-tables-between-pipelines). |
 
 The full schema lives in [`pipeline_factory/variables.tf`](../pipeline_factory/variables.tf).
+
+### Sharing tables between pipelines
+
+A task owns the tables it creates, but has no write access to the ones created by another task or
+pipeline. When several pipelines write to the same tables (typically in the domain database, with
+`skip_pipeline_database_creation = true`), declare it on each writing task:
+
+```hcl
+"additional_table_permissions" : {
+  "my_domain" : ["SELECT", "INSERT", "DELETE", "DESCRIBE", "ALTER"]
+}
+```
+
+Don't add your own `aws_lakeformation_permissions` for a task role on a database, or on all its
+tables: Lake Formation keeps one set of permissions per role and resource, so your declaration and
+the framework's would replace each other at every `terraform apply`.
 
 ## Runtime contract: what your code sees
 

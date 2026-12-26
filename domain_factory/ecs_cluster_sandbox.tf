@@ -46,6 +46,8 @@ module "ecs_cluster_sandbox" {
   pipeline_database_name = aws_glue_catalog_database.domain.name
   dockerfile_path        = abspath("${path.module}/sandbox_code/ecs/")
   package_datalake_sdk   = true
+  # ALL is granted on the domain database below
+  grant_database_permissions = false
 }
 
 resource "aws_lakeformation_permissions" "give_all_access_to_domain_database_for_ecs_sandbox_job" {

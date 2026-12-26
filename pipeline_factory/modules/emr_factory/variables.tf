@@ -32,7 +32,8 @@ variable "task_configuration" {
     })), {}),
     additional_parameters : optional(map(string), {}),
     additional_rebuild_trigger : optional(any, {}),
-    additional_permissions : optional(string, null)
+    additional_permissions : optional(string, null),
+    additional_table_permissions : optional(map(list(string)), {})
   })
   description = "Configuration of the task"
 }
@@ -83,4 +84,10 @@ variable "package_datalake_sdk" {
   type        = bool
   description = "Should the build script package the datalake sdk or not"
   default     = false
+}
+
+variable "grant_database_permissions" {
+  type        = bool
+  description = "Should the role of the task be granted CREATE_TABLE and ALTER on the domain and pipeline databases. Set it to false when the caller declares the permissions of the role on these databases itself: two declarations on the same database replace each other at every apply"
+  default     = true
 }

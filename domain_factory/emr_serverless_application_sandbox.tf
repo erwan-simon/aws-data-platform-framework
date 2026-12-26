@@ -54,6 +54,8 @@ module "emr_serverless_application_sandbox" {
   dockerfile_path        = abspath("${path.module}/sandbox_code/emr_serverless/")
   pipeline_database_name = aws_glue_catalog_database.domain.name
   package_datalake_sdk   = true
+  # ALL is granted on the domain database below
+  grant_database_permissions = false
 }
 
 resource "aws_lakeformation_permissions" "give_all_access_to_domain_database_for_emr_sandbox_job" {

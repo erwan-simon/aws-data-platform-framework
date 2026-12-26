@@ -111,6 +111,10 @@ module "pipeline" {
         "datalake_test.test_native_sql_entrypoint"
       ],
       "output_tables" : {},
+      # DROP lets this task wipe the domain tables at the end of the integration test
+      "additional_table_permissions" : {
+        "datalake_test" : ["DROP"]
+      }
     },
   }
   orchestration_configuration_template_file_path = "${path.root}/pipeline_tasks/orchestration_configuration.tftpl.json"

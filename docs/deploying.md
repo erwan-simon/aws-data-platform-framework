@@ -219,7 +219,7 @@ Each call (one per pipeline) creates:
 - An EventBridge schedule (if `trigger.type = "schedule"`) that calls `StartExecution` with the
   trigger parameters.
 - IAM roles per task (`{project}_{domain}_{stage}_{pipeline}_{task}`), with Lake Formation
-  grants on the declared `input_tables` and `output_tables`.
+  grants on the databases of the declared `input_tables` and on `additional_table_permissions`.
 - CloudWatch log groups (30-day retention).
 - A failure CloudWatch Events rule that emails the `failure_notification_receivers`.
 - An optional pipeline-scoped Glue database (`{stage_prefix}{pipeline_name}`), unless
