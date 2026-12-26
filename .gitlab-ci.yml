@@ -39,15 +39,18 @@ poetry_lock_check:
     # See trivy_iac below for the same rationale — keep mise from auto-installing
     # every tool in mise.toml on this slim runner.
     MISE_AUTO_INSTALL: "false"
+    # Same rationale as in .integration_tests_base below.
+    MISE_PYTHON_GITHUB_ATTESTATIONS: "false"
   before_script:
     # python3 is bootstrap: mise's poetry install script (install_poetry.sh from
     # get.poetry.eu.org) shells out to `python3`, but mise's `python` shim isn't
-    # exposed under that name, and pre-installing `mise install python` first
-    # doesn't help. Simplest: hand poetry a real python3 from the OS.
+    # exposed under that name. Simplest: hand poetry a real python3 from the OS.
     - apt-get update && apt-get install -y --no-install-recommends curl ca-certificates git python3
     - curl https://mise.run | sh
     - export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
     - mise trust
+    # Recent mise versions refuse to install poetry before the python of mise.toml.
+    - mise install python
     - mise install poetry
   script:
     - export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
